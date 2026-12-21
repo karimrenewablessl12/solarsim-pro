@@ -2514,6 +2514,10 @@
         const overCap = !state.isPro && pvKwp > maxKwp + 0.001;
         document.getElementById('header-license-badge').textContent = state.isPro ? `${state.licenseTier} • UNLIMITED` : `TRIAL • ${maxKwp.toFixed(1)} kWp CAP`;
         document.getElementById('hard-lock-status-badge').textContent = state.isPro ? '🔓 PRO UNLOCKED' : `🔒 LOCK: ${maxKwp.toFixed(1)} kWp`;
+        const trialBanner = document.getElementById('trial-banner');
+        if (trialBanner) {
+          trialBanner.classList.toggle('hidden', Boolean(state.isPro));
+        }
         const lockModal = document.getElementById('trial-hard-lock-modal');
         if (lockModal) {
           lockModal.classList.toggle('hidden', !overCap);
@@ -3114,8 +3118,27 @@
         });
 
         let deferredPrompt = null;
+        const installBtn = document.getElementById('btn-install-app');
+        const syncInstallState = () => {
+          if (!installBtn) return;
+          const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+          if (isStandalone) {
+            installBtn.textContent = '✓ Installed';
+            installBtn.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-950/70 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition';
+          }
+        };
+        syncInstallState();
+        window.addEventListener('appinstalled', () => {
+          deferredPrompt = null;
+          syncInstallState();
+          toast('📲 App installed');
+        });
         window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
-        document.getElementById('btn-install-app').addEventListener('click', async () => {
+        installBtn.addEventListener('click', async () => {
+          if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+            toast('✓ App is already installed.');
+            return;
+          }
           if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
           else toast('📲 Use browser menu → "Add to Home Screen" / "Install App".');
         });
